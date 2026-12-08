@@ -1,18 +1,18 @@
-"""mazegen: generador de laberintos reutilizable.
+"""mazegen: reusable maze generator.
 
-Uso mínimo::
+Minimal usage::
 
     from mazegen import MazeGenerator
 
     gen = MazeGenerator(width=20, height=15, entry=(0, 0),
                         exit_cell=(19, 14), perfect=True, seed=42)
     gen.generate()
-    gen.grid            # List[List[int]]: bits de paredes por celda
-    gen.solution        # "SSEENN...": camino más corto
-    gen.to_hex_lines()  # filas en hexadecimal (formato del fichero)
+    gen.grid            # List[List[int]]: wall bits per cell
+    gen.solution        # "SSEENN...": shortest path
+    gen.to_hex_lines()  # rows in hexadecimal (output file format)
 
-Parámetros personalizados: tamaño (``width``/``height``), ``seed`` para
-reproducir, ``perfect`` para elegir el modo.
+Custom parameters: size (``width``/``height``), ``seed`` to reproduce a
+maze, ``perfect`` to choose the mode.
 """
 
 from .directions import Direction, Point

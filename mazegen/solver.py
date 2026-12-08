@@ -1,62 +1,56 @@
-"""Búsqueda del camino más corto entre dos celdas (BFS)."""
+"""The "42" pattern made of fully closed cells.
+
+Each digit is drawn on a grid of 3 columns x 5 rows. There is one empty
+column between the 4 and the 2, so the whole drawing is 7 x 5 cells.
+It is placed at the centre of the maze.
+"""
 
 from __future__ import annotations
 
-from collections import deque
-from typing import Deque, Dict, List, Optional
+from typing import Set
 
-from .directions import DIRECTIONS, Direction, Point
+from .directions import Point
 
+PATTERN_WIDTH = 7
+PATTERN_HEIGHT = 5
 
-def shortest_path(grid: List[List[int]], start: Point, goal: Point) -> str:
-    """Camino más corto de *start* a *goal* como cadena de N/E/S/W.
+# One free cell is required around the drawing so that it can never split
+# the maze into two disconnected pieces.
+MIN_WIDTH = PATTERN_WIDTH + 2    # 9
+MIN_HEIGHT = PATTERN_HEIGHT + 2  # 7
 
-    Recorre el laberinto en anchura (BFS): la primera vez que llega a
-    *goal* ha usado el menor número de pasos posible. Devuelve una cadena
-    vacía si no hay camino.
-    """
-    height = len(grid)
-    width = len(grid[0]) if grid else 0
-    # Para cada celda visitada guardamos de dónde venimos y con qué paso.
-    came_from: Dict[Point, Optional[tuple[Point, Direction]]] = {start: None}
-    queue: Deque[Point] = deque([start])
-    while queue:
-        x, y = queue.popleft()
-        if (x, y) == goal:
-            break
-        for side in DIRECTIONS:
-            nx, ny = x + side.step[0], y + side.step[1]
-            if not (0 <= nx < width and 0 <= ny < height):
-                continue
-            if grid[y][x] & side or (nx, ny) in came_from:
-                continue  # pared cerrada o celda ya visitada
-            came_from[(nx, ny)] = ((x, y), side)
-            queue.append((nx, ny))
-    if goal not in came_from:
-        return ""
-    # Reconstruimos el camino hacia atrás, de la meta al inicio.
-    letters: List[str] = []
-    current: Point = goal
-    while True:
-        link = came_from[current]
-        if link is None:
-            break
-        current, side = link
-        letters.append(side.letter)
-    return "".join(reversed(letters))
+# Local coordinates (column, row) of the closed cells.
+#   4:  X.X      2:  XXX
+#       X.X          ..X
+#       XXX          XXX
+#       ..X          X..
+#       ..X          XXX
+_FOUR = (
+    (0, 0), (2, 0),
+    (0, 1), (2, 1),
+    (0, 2), (1, 2), (2, 2),
+    (2, 3),
+    (2, 4),
+)
+_TWO = (
+    (4, 0), (5, 0), (6, 0),
+    (6, 1),
+    (4, 2), (5, 2), (6, 2),
+    (4, 3),
+    (4, 4), (5, 4), (6, 4),
+)
 
 
-def path_to_cells(start: Point, path: str) -> List[Point]:
-    """Convierte una ruta "NESW..." en la lista de celdas que atraviesa.
+def pattern_fits(width: int, height: int) -> bool:
+    """Tell whether the maze is big enough to draw the 42."""
+    return width >= MIN_WIDTH and height >= MIN_HEIGHT
 
-    Útil para que el visualizador pinte la solución. Incluye la celda
-    inicial y la final.
-    """
-    by_letter = {side.letter: side for side in DIRECTIONS}
-    cells: List[Point] = [start]
-    x, y = start
-    for letter in path:
-        dx, dy = by_letter[letter].step
-        x, y = x + dx, y + dy
-        cells.append((x, y))
-    return cells
+
+def pattern_cells(width: int, height: int) -> Set[Point]:
+    """Cells (x, y) that make up the 42; empty set if it does not fit."""
+    if not pattern_fits(width, height):
+        return set()
+    # Top-left corner of the drawing so that it ends up centred.
+    origin_x = (width - PATTERN_WIDTH) // 2
+    origin_y = (height - PATTERN_HEIGHT) // 2
+    return {(origin_x + col, origin_y + row) for col, row in _FOUR + _TWO}

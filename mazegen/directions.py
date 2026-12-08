@@ -1,8 +1,8 @@
-"""Direcciones de las paredes y su geometría.
+"""Wall directions and their geometry.
 
-Este módulo es la "base" del paquete: define qué bit del dígito
-hexadecimal corresponde a cada pared y cómo moverse a la celda vecina.
-No depende de ningún otro módulo del paquete.
+This module is the "base" of the package: it defines which bit of the
+hexadecimal digit corresponds to each wall and how to move to the
+neighbouring cell. It does not depend on any other module of the package.
 """
 
 from __future__ import annotations
@@ -10,13 +10,13 @@ from __future__ import annotations
 from enum import IntFlag
 from typing import Dict, Tuple
 
-# Una posición en el laberinto: (x, y). x = columna, y = fila.
-# El origen (0, 0) es la esquina superior izquierda y la y crece hacia abajo.
+# A position in the maze: (x, y). x = column, y = row.
+# The origin (0, 0) is the top-left corner and y grows downwards.
 Point = Tuple[int, int]
 
 
 class Direction(IntFlag):
-    """Una pared de la celda. El valor entero es el bit del fichero."""
+    """A wall of a cell. The integer value is the bit used in the file."""
 
     NORTH = 1   # bit 0
     EAST = 2    # bit 1
@@ -25,17 +25,17 @@ class Direction(IntFlag):
 
     @property
     def opposite(self) -> "Direction":
-        """La misma pared vista desde la celda vecina."""
+        """The same wall seen from the neighbouring cell."""
         return _OPPOSITE[self]
 
     @property
     def step(self) -> Point:
-        """Desplazamiento (dx, dy) hacia la celda vecina."""
+        """Offset (dx, dy) to the neighbouring cell on this side."""
         return _STEP[self]
 
     @property
     def letter(self) -> str:
-        """Letra usada en la ruta de la solución: N, E, S o W."""
+        """Letter used in the solution path: N, E, S or W."""
         return _LETTER[self]
 
 
@@ -60,8 +60,8 @@ _LETTER: Dict[Direction, str] = {
     Direction.WEST: "W",
 }
 
-# Tupla fija con las 4 direcciones: más segura que iterar el IntFlag,
-# cuyo comportamiento cambia entre versiones de Python.
+# Fixed tuple with the 4 directions: safer than iterating over the IntFlag,
+# whose behaviour changes between Python versions.
 DIRECTIONS: Tuple[Direction, ...] = (
     Direction.NORTH,
     Direction.EAST,
@@ -69,7 +69,7 @@ DIRECTIONS: Tuple[Direction, ...] = (
     Direction.WEST,
 )
 
-# Celda con las cuatro paredes cerradas (0xF).
+# Cell with all four walls closed (0xF).
 ALL_WALLS: int = int(
     Direction.NORTH | Direction.EAST | Direction.SOUTH | Direction.WEST
 )

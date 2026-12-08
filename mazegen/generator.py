@@ -1,4 +1,4 @@
-"""La clase MazeGenerator: genera el laberinto y expone su estructura."""
+"""The MazeGenerator class: builds the maze and exposes its structure."""
 
 from __future__ import annotations
 
@@ -11,35 +11,35 @@ from .solver import path_to_cells, shortest_path
 
 
 class MazeGenerationError(ValueError):
-    """Parámetros inválidos o laberinto imposible de generar."""
+    """Invalid parameters, or a maze that cannot be generated."""
 
 
 class MazeGenerator:
-    """Genera un laberinto aleatorio y reproducible.
+    """Generate a random, reproducible maze.
 
-    Dos modos, según ``perfect``:
+    Two modes, depending on ``perfect``:
 
-    * ``perfect=True``: un único camino entre dos celdas cualesquiera
-      (árbol de expansión, sin bucles).
-    * ``perfect=False``: tablero tipo Pac-Man. Se parte de uno perfecto y
-      se eliminan los callejones sin salida abriendo paredes, lo que crea
-      bucles (rutas alternativas) sin generar zonas abiertas de 3x3.
+    * ``perfect=True``: a single path between any two cells (spanning
+      tree, no loops).
+    * ``perfect=False``: Pac-Man-like board. It starts from a perfect maze
+      and removes dead-ends by opening walls, which creates loops
+      (alternative routes) without producing open areas of 3x3.
 
-    Ejemplo básico::
+    Basic example::
 
         gen = MazeGenerator(20, 15, entry=(0, 0), exit_cell=(19, 14),
                             perfect=True, seed=42)
         gen.generate()
         print("\\n".join(gen.to_hex_lines()))
-        print(gen.solution)   # p. ej. "SSEENN..."
+        print(gen.solution)   # e.g. "SSEENN..."
 
-    Atributos públicos tras ``generate()``:
+    Public attributes after ``generate()``:
 
-    * ``grid[y][x]``: entero de 4 bits por celda (bit a 1 = pared cerrada;
-      N=1, E=2, S=4, W=8).
-    * ``solution``: camino más corto entrada -> salida ("NESW").
-    * ``pattern``: conjunto de celdas (x, y) del dibujo "42".
-    * ``warnings``: avisos (p. ej. el 42 se omitió por tamaño).
+    * ``grid[y][x]``: 4-bit integer per cell (a bit set to 1 = closed
+      wall; N=1, E=2, S=4, W=8).
+    * ``solution``: shortest path entry -> exit ("NESW").
+    * ``pattern``: set of (x, y) cells of the "42" drawing.
+    * ``warnings``: warnings (e.g. the 42 was omitted because of size).
     """
 
     def __init__(
@@ -51,20 +51,22 @@ class MazeGenerator:
         perfect: bool = True,
         seed: Optional[int] = None,
     ) -> None:
-        """Valida los parámetros y prepara el generador (no genera aún).
+        """Validate the parameters and prepare the generator.
+
+        It does not generate a maze yet: call ``generate()`` for that.
 
         Args:
-            width: número de columnas (celdas).
-            height: número de filas.
-            entry: coordenadas (x, y) de la entrada.
-            exit_cell: coordenadas (x, y) de la salida; por defecto la
-                esquina inferior derecha.
-            perfect: True para un laberinto perfecto.
-            seed: semilla; la misma semilla da la misma secuencia de
-                laberintos. Con None se usa una semilla aleatoria.
+            width: number of columns (cells).
+            height: number of rows.
+            entry: (x, y) coordinates of the entry.
+            exit_cell: (x, y) coordinates of the exit; the bottom-right
+                corner by default.
+            perfect: True for a perfect maze.
+            seed: seed; the same seed gives the same sequence of mazes.
+                With None a random seed is used.
 
         Raises:
-            MazeGenerationError: si algún parámetro no es válido.
+            MazeGenerationError: if any parameter is not valid.
         """
         self._check_size(width, height)
         self.width = width
@@ -75,8 +77,8 @@ class MazeGenerator:
         )
         self.perfect = perfect
         self.seed = seed
-        # Un único generador aleatorio por objeto: llamar varias veces a
-        # generate() da laberintos distintos pero reproducibles.
+        # A single random generator per object: calling generate() several
+        # times gives different mazes that are still reproducible.
         self._rng = random.Random(seed)
         self.warnings: List[str] = []
         self.pattern: Set[Point] = pattern_cells(width, height)
@@ -90,11 +92,11 @@ class MazeGenerator:
         self.solution: str = ""
 
     # ------------------------------------------------------------------ #
-    # Validación
+    # Validation
     # ------------------------------------------------------------------ #
     @staticmethod
     def _check_size(width: object, height: object) -> None:
-        """Comprueba que el tamaño son enteros positivos."""
+        """Check that the size values are valid integers (at least 2)."""
         for name, value in (("width", width), ("height", height)):
             if not isinstance(value, int) or isinstance(value, bool):
                 raise MazeGenerationError(f"{name} must be an integer.")
@@ -102,7 +104,7 @@ class MazeGenerator:
                 raise MazeGenerationError(f"{name} must be at least 2.")
 
     def _check_endpoints(self) -> None:
-        """Entrada y salida: dentro, distintas y fuera del dibujo 42."""
+        """Entry and exit: inside the maze, different, not on the 42."""
         for name, point in (("entry", self.entry), ("exit", self.exit)):
             if not self._inside(point):
                 raise MazeGenerationError(
@@ -117,40 +119,40 @@ class MazeGenerator:
             raise MazeGenerationError("entry and exit must be different.")
 
     # ------------------------------------------------------------------ #
-    # API pública
+    # Public API
     # ------------------------------------------------------------------ #
     def generate(self) -> None:
-        """Genera un laberinto nuevo y calcula su solución."""
-        # 1. Todo cerrado: cada celda con sus 4 paredes (0xF).
+        """Generate a new maze and compute its solution."""
+        # 1. Everything closed: every cell with its 4 walls (0xF).
         self.grid = [
             [ALL_WALLS] * self.width for _ in range(self.height)
         ]
-        # 2. Abrimos pasillos formando un laberinto perfecto.
+        # 2. Carve corridors forming a perfect maze.
         self._carve_perfect()
-        # 3. Si no es perfecto, lo convertimos en tablero con bucles.
+        # 3. If it must not be perfect, turn it into a board with loops.
         if not self.perfect:
             self._braid()
-        # 4. Camino más corto de la entrada a la salida.
+        # 4. Shortest path from the entry to the exit.
         self.solution = shortest_path(self.grid, self.entry, self.exit)
 
     def to_hex_lines(self) -> List[str]:
-        """Una cadena hexadecimal por fila, lista para el fichero de salida."""
+        """One hexadecimal string per row, ready for the output file."""
         return ["".join(f"{cell:X}" for cell in row) for row in self.grid]
 
     def solution_cells(self) -> List[Point]:
-        """Celdas (x, y) de la solución, de la entrada a la salida."""
+        """Cells (x, y) of the solution, from the entry to the exit."""
         return path_to_cells(self.entry, self.solution)
 
     def has_wall(self, point: Point, side: Direction) -> bool:
-        """True si la celda *point* tiene cerrada la pared *side*."""
+        """True if the cell *point* has its *side* wall closed."""
         x, y = point
         return bool(self.grid[y][x] & side)
 
     def count_dead_ends(self) -> int:
-        """Callejones "reales": una sola salida y alguna pared abrible.
+        """Count "real" dead-ends: one exit and at least one openable wall.
 
-        Los callejones encerrados entre el 42 y el borde no se cuentan:
-        no se pueden arreglar y el subject los tolera.
+        Dead-ends enclosed between the 42 and the border are not counted:
+        they cannot be fixed and the subject tolerates them.
         """
         return sum(
             1 for p in self._cells()
@@ -158,51 +160,53 @@ class MazeGenerator:
         )
 
     def count_loops(self) -> int:
-        """Rutas independientes: aristas - nodos + 1 (0 = perfecto)."""
+        """Independent routes: edges - nodes + 1 (0 = perfect maze)."""
         nodes = self.width * self.height - len(self.pattern)
         edges = 0
         for x, y in self._cells():
-            # Contamos sólo Este y Sur para no contar cada pasillo dos veces.
+            # Only East and South are counted, so that every corridor is
+            # counted once instead of twice.
             for side in (Direction.EAST, Direction.SOUTH):
                 if self._inside((x + side.step[0], y + side.step[1])):
                     edges += not self.grid[y][x] & side
         return edges - nodes + 1
 
     # ------------------------------------------------------------------ #
-    # Utilidades internas de la rejilla
+    # Internal grid helpers
     # ------------------------------------------------------------------ #
     def _inside(self, point: Point) -> bool:
-        """True si *point* está dentro de los límites del laberinto."""
+        """True if *point* is within the bounds of the maze."""
         return 0 <= point[0] < self.width and 0 <= point[1] < self.height
 
     def _cells(self) -> List[Point]:
-        """Todas las celdas (x, y), fila a fila."""
+        """All cells (x, y), row by row."""
         return [(x, y) for y in range(self.height) for x in range(self.width)]
 
     def _neighbour(self, point: Point, side: Direction) -> Point:
-        """Celda vecina de *point* en la dirección *side*."""
+        """Neighbouring cell of *point* in direction *side*."""
         return point[0] + side.step[0], point[1] + side.step[1]
 
     def _open_wall(self, point: Point, side: Direction) -> None:
-        """Abre la pared entre *point* y su vecina, en AMBAS celdas.
+        """Open the wall between *point* and its neighbour, in BOTH cells.
 
-        Es la única forma de modificar paredes: así los datos siempre
-        son coherentes (la pared compartida se codifica igual en las dos).
+        This is the only way walls are modified: that way the data is
+        always coherent (the shared wall is encoded the same way by both
+        cells).
         """
         nx, ny = self._neighbour(point, side)
         self.grid[point[1]][point[0]] &= ~int(side)
         self.grid[ny][nx] &= ~int(side.opposite)
 
     def _close_wall(self, point: Point, side: Direction) -> None:
-        """Cierra la pared entre *point* y su vecina (en ambas celdas)."""
+        """Close the wall between *point* and its neighbour (both cells)."""
         nx, ny = self._neighbour(point, side)
         self.grid[point[1]][point[0]] |= int(side)
         self.grid[ny][nx] |= int(side.opposite)
 
     def _openable_sides(self, point: Point) -> List[Direction]:
-        """Paredes cerradas de *point* que dan a una celda normal.
+        """Closed walls of *point* that face a normal cell.
 
-        Se excluyen el borde exterior y las celdas del 42.
+        The outer border and the cells of the 42 are excluded.
         """
         return [
             side for side in DIRECTIONS
@@ -212,26 +216,26 @@ class MazeGenerator:
         ]
 
     def _is_dead_end(self, point: Point) -> bool:
-        """True si la celda tiene exactamente una pared abierta."""
+        """True if the cell has exactly one open wall."""
         if point in self.pattern:
             return False
         closed = bin(self.grid[point[1]][point[0]]).count("1")
         return closed == 3
 
     # ------------------------------------------------------------------ #
-    # Paso 2: laberinto perfecto (backtracker recursivo, versión iterativa)
+    # Step 2: perfect maze (recursive backtracker, iterative version)
     # ------------------------------------------------------------------ #
     def _carve_perfect(self) -> None:
-        """Abre pasillos con una búsqueda en profundidad aleatoria.
+        """Carve corridors with a randomised depth-first search.
 
-        Desde la entrada, avanza a una vecina aún no visitada abriendo la
-        pared que las separa; si no quedan vecinas, retrocede. Cada celda
-        se visita una sola vez, así que el resultado es un árbol de
-        expansión: sin bucles y con pasillos largos y sinuosos. Se usa una
-        pila en vez de recursión para no tropezar con el límite de
-        recursión de Python en laberintos grandes.
+        Starting from the entry, it moves to a not-yet-visited neighbour,
+        opening the wall between them; if there are no such neighbours it
+        backtracks. Every cell is visited exactly once, so the result is
+        a spanning tree: no loops and long, winding corridors. A stack is
+        used instead of recursion to avoid hitting Python's recursion
+        limit on large mazes.
         """
-        # Las celdas del 42 cuentan como "ya visitadas": nunca se abren.
+        # The cells of the 42 count as "already visited": never opened.
         visited: Set[Point] = set(self.pattern)
         visited.add(self.entry)
         stack: List[Point] = [self.entry]
@@ -243,7 +247,7 @@ class MazeGenerator:
                 and self._neighbour(current, side) not in visited
             ]
             if not options:
-                stack.pop()  # callejón: retrocedemos
+                stack.pop()  # dead-end: backtrack
                 continue
             side = self._rng.choice(options)
             nxt = self._neighbour(current, side)
@@ -252,43 +256,43 @@ class MazeGenerator:
             stack.append(nxt)
 
     # ------------------------------------------------------------------ #
-    # Paso 3: tablero con bucles (modo no perfecto)
+    # Step 3: board with loops (non-perfect mode)
     # ------------------------------------------------------------------ #
     def _braid(self) -> None:
-        """Elimina callejones sin salida abriendo una pared en cada uno.
+        """Remove dead-ends by opening one wall in each of them.
 
-        Al abrir una pared en un callejón se conecta con otra zona, lo
-        que crea un bucle. Si se hace con todos, no queda ninguno (el
-        bonus "sin callejones") y hay muchas rutas alternativas.
+        Opening a wall in a dead-end connects it with another area, which
+        creates a loop. Doing it for all of them leaves none (the "no
+        dead-ends" bonus) and gives many alternative routes.
         """
         dead_ends = [p for p in self._cells() if self._is_dead_end(p)]
         self._rng.shuffle(dead_ends)
         for point in dead_ends:
-            # Puede que un vecino ya lo haya arreglado antes.
+            # A neighbour may already have fixed it earlier.
             if self._is_dead_end(point):
                 self._remove_dead_end(point)
 
     def _remove_dead_end(self, point: Point) -> None:
-        """Abre una pared de *point* sin crear una zona abierta de 3x3."""
+        """Open a wall of *point* without creating a 3x3 open area."""
         candidates = self._openable_sides(point)
         self._rng.shuffle(candidates)
-        # Preferimos conectar con otro callejón: arreglamos dos de golpe.
+        # Prefer connecting with another dead-end: fixes two at once.
         candidates.sort(
             key=lambda s: not self._is_dead_end(self._neighbour(point, s))
         )
         for side in candidates:
             self._open_wall(point, side)
             if self._makes_open_block(point, side):
-                self._close_wall(point, side)  # deshacemos: queda 3x3
+                self._close_wall(point, side)  # undo: it would be a 3x3
                 continue
             return
 
     def _makes_open_block(self, point: Point, side: Direction) -> bool:
-        """True si la pared recién abierta deja un bloque 3x3 abierto.
+        """True if the wall just opened leaves a 3x3 block fully open.
 
-        Un bloque 3x3 está "abierto" si las 12 paredes interiores entre
-        sus 9 celdas están abiertas. Sólo hay que mirar los bloques que
-        contienen las dos celdas que acabamos de unir.
+        A 3x3 block is "open" if the 12 inner walls between its 9 cells
+        are all open. Only the blocks containing the two cells that were
+        just joined need to be checked.
         """
         other = self._neighbour(point, side)
         min_x, max_x = sorted((point[0], other[0]))
@@ -300,7 +304,7 @@ class MazeGenerator:
         return False
 
     def _block_is_open(self, left: int, top: int) -> bool:
-        """True si el bloque 3x3 con esquina (left, top) está abierto."""
+        """True if the 3x3 block with corner (left, top) is fully open."""
         if left < 0 or top < 0:
             return False
         if left + 3 > self.width or top + 3 > self.height:
