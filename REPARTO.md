@@ -140,6 +140,22 @@ Probad estos casos, y que cada uno dé un mensaje claro, **sin traza de error**:
 - Un laberinto pequeño (`WIDTH=5`, `HEIGHT=5`): debe generar sin el 42 e imprimir el aviso.
 - `ENTRY` sobre una celda del 42: en 20x15, `ENTRY=10,7` debe dar `entry (10, 7) falls on the '42' pattern.`
 
+## Plan de bonus
+
+El subject solo cita tres ejemplos (sin callejones, varios algoritmos, animación de generación) y dice "como por ejemplo", así que otros bonus razonables también pueden valer. Confirmad en la hoja de evaluación o con el staff que cuentan, y recordad que normalmente los bonus solo se puntúan si la parte obligatoria está perfecta: **primero lo obligatorio**.
+
+| # | Bonus | Quién | Esfuerzo | Notas |
+| --- | --- | --- | --- | --- |
+| 1 | Tablero sin callejones (braided) | A | Hecho | `maze_analyzer.py maze.txt --max-dead-ends 0` debe dar `bonus-grade` |
+| 2 | Varios algoritmos de generación | A | Bajo-medio | Parámetro `algorithm` (`dfs`, `prim`, `kruskal`, `wilson`...) y clave `ALGORITHM` en el config. El braiding y el 42 se reutilizan tal cual |
+| 3 | Animación durante la generación | A + B | Medio | A: método `generate_steps()` que va devolviendo cada pared abierta. B: pinta un fotograma por paso con una pausa corta |
+| 4 | Animación de la solución | B | Bajo | Pintar el camino celda a celda en vez de de golpe |
+| 5 | Panel de estadísticas y temas de color | B | Bajo | Mostrar semilla, tamaño, longitud de la solución, bucles (`count_loops()`) y callejones (`count_dead_ends()`); varios temas de color de paredes y del 42 |
+| 6 | Modo jugable | B | Medio | Mover un jugador con las flechas de la entrada a la salida, con contador de pasos |
+| 7 | Segundo visualizador (MLX junto al ASCII) | B | Alto | Solo si sobra tiempo: depende de que MLX funcione en vuestros equipos |
+
+**Propuesta para llegar a 5**: 1 (hecho) + 2 + 3 + 5 + 6, con el 4 como repuesto barato por si algún evaluador no cuenta uno de los otros. Orden recomendado: 2, 5, 4, 3, 6, por relación valor/esfuerzo. Cada bonus que terminéis se describe en la sección *Advanced features and bonuses* del README, que el subject lo exige.
+
 ## Orden sugerido
 
 1. Día 1: acordar el contrato y crear el repo con la estructura.
