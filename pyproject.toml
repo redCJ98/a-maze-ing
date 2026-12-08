@@ -10,7 +10,10 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE.md"]
-authors = [{ name = "cjuan-bl" }]
+authors = [
+    {name = "cjuan-bl"},
+    {name = "abarba-m"}
+]
 
 [tool.setuptools]
 packages = ["mazegen"]
