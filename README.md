@@ -55,7 +55,7 @@ Optional key:
 
 Coordinates are `x,y`: `x` is the column and `y` the row, with `0,0` at the top-left corner. A default `config.txt` is provided in the repository:
 
-```
+``` sh
 # Default configuration
 WIDTH=20
 HEIGHT=15
@@ -121,7 +121,7 @@ pip install mazegen-1.0.0-py3-none-any.whl
 
 ```python
 from mazegen import Direction, MazeGenerationError, MazeGenerator
- 
+
 try:
     maze = MazeGenerator(
         width=20,
@@ -135,7 +135,7 @@ except MazeGenerationError as err:
     print(f"Error: {err}")
 else:
     maze.generate()           # build a maze; call again for a new one
- 
+
     maze.grid[y][x]           # wall bitmask of cell (x, y): N=1 E=2 S=4 W=8
     maze.has_wall((0, 0), Direction.NORTH)
     maze.solution             # shortest path, e.g. "EESSSW..."
@@ -151,29 +151,61 @@ Custom parameters are passed to the constructor: size (`width`, `height`), `entr
 
 The maze structure (`grid`) uses the same bit encoding as the output file, but the file format (rows, entry, exit, path) is built by the application, not by the module.
 
+## License
+
+This project is released under the MIT License (see [`LICENSE.md`](LICENSE.md)). It explicitly allows using, copying, modifying, distributing and sublicensing the code, so the `mazegen` module can be reused in later projects.
+
+## Advanced features and bonuses
+
+- **Braided board without dead-ends** (`PERFECT=False`): every dead-end that can be opened is opened, so a chased player is never trapped. It can be checked with `python3 maze_analyzer.py maze.txt --max-dead-ends 0`.
+
+> TODO: describe here every other bonus you implement (multiple algorithms,
+> generation animation, extra display options...).
+
 ## Project management
 
-> TODO: fill in with your real information.
->
-> - **Roles**: who did what (e.g. generator + packaging / application, config,
->   output and display).
-> - **Planning**: how you planned it at the start and how it evolved.
-> - **What worked well / what could be improved.**
-> - **Tools used** (e.g. git, flake8, mypy, pytest, an editor, an AI assistant).
+### Roles
+
+| Member | Role | Responsibilities |
+| --- | --- | --- |
+| `cjuan-bl` | Generator and packaging | `mazegen` package (`MazeGenerator`, "42" pattern, perfect and braided generation, BFS solver, seed), unit tests, pip package, `LICENSE.md` |
+| `abarba-m` | Application and environment | Config parsing and validation, `a_maze_ing.py`, output file writer, display and user interactions, `Makefile`, `.gitignore`, error handling |
+| Both | Shared | README, reviewing each other's code, checking output files with `maze_analyzer.py`, lint (flake8 / mypy) |
+
+### Planning
+
+1. **Contract first**: agree on the public API of `MazeGenerator` (inputs, `grid`, `solution`, errors) and write it down in `REPARTO.md`, so both parts can be developed in parallel.
+2. **Parallel work**: one member builds the generator and the package; the other builds config, output and display against a fixed test grid until the real generator is ready.
+3. **Integration**: connect both parts, run `maze_analyzer.py` on generated files in both modes, test error cases (bad config, missing file, impossible parameters).
+4. **Closing**: lint, README, package build at the repository root, license.
+5. **Bonuses**, once the mandatory part is solid.
+
+> TODO: explain how this plan actually evolved (what changed, what took
+> longer than expected).
+
+### What worked well and what could be improved
+
+> TODO: fill in at the end of the project with your real experience.
+> Examples of points to consider: did the API contract make parallel work
+> possible? Did the analyzer catch problems early? What would you do
+> differently (earlier integration, more tests, clearer commit history)?
+
+### Tools used
+
+- **Python 3.10+**, with `venv` for isolation and `make` to automate tasks.
+- **flake8** and **mypy** for code style and static typing.
+- **pytest** for the generator's unit tests (not part of the submission).
+- **`maze_analyzer.py`** (provided with the subject) to validate the output files.
+- **`build` / setuptools** to create the `mazegen` package.
+- **git** for version control and collaboration.
+- **Claude (Anthropic)** as an AI assistant; see [Use of AI](#use-of-ai).
 
 ## Resources
 
-> TODO: add the references you actually used. Examples to start from:
->
-> - Jamis Buck, *Mazes for Programmers*.
-> - Articles on maze generation algorithms (recursive backtracker, spanning
->   trees and perfect mazes).
-> - Python documentation: `typing`, `enum`, `collections.deque`.
-> - Documentation of flake8, mypy and pytest.
+- <https://docs.python.org/es/3/library/enum.html#enum.IntFlag>
+- <https://flake8.pycqa.org/en/latest/user/configuration.html>
+- <https://docs.pytest.org/en/stable/>
 
 ### Use of AI
 
-> - 
-> 
-> 
-> 
+AI was used as a socratic tutor to assist in algorithm generation, error handling, README formatting and to develop some unit tests to prove the mazegen module.

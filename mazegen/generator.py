@@ -1,9 +1,6 @@
 """The MazeGenerator class: builds the maze and exposes its structure."""
 
-from __future__ import annotations
-
 import random
-from typing import List, Optional, Set
 
 from .directions import ALL_WALLS, DIRECTIONS, Direction, Point
 from .pattern import MIN_HEIGHT, MIN_WIDTH, pattern_cells, pattern_fits
@@ -47,9 +44,9 @@ class MazeGenerator:
         width: int,
         height: int,
         entry: Point = (0, 0),
-        exit_cell: Optional[Point] = None,
+        exit_cell: Point | None = None,
         perfect: bool = True,
-        seed: Optional[int] = None,
+        seed: int | None = None,
     ) -> None:
         """Validate the parameters and prepare the generator.
 
@@ -80,15 +77,15 @@ class MazeGenerator:
         # A single random generator per object: calling generate() several
         # times gives different mazes that are still reproducible.
         self._rng = random.Random(seed)
-        self.warnings: List[str] = []
-        self.pattern: Set[Point] = pattern_cells(width, height)
+        self.warnings: list[str] = []
+        self.pattern: set[Point] = pattern_cells(width, height)
         if not pattern_fits(width, height):
             self.warnings.append(
                 f"The '42' pattern was omitted: the maze is too small "
                 f"(minimum {MIN_WIDTH}x{MIN_HEIGHT})."
             )
         self._check_endpoints()
-        self.grid: List[List[int]] = []
+        self.grid: list[list[int]] = []
         self.solution: str = ""
 
     # ------------------------------------------------------------------ #
@@ -135,11 +132,11 @@ class MazeGenerator:
         # 4. Shortest path from the entry to the exit.
         self.solution = shortest_path(self.grid, self.entry, self.exit)
 
-    def to_hex_lines(self) -> List[str]:
+    def to_hex_lines(self) -> list[str]:
         """One hexadecimal string per row, ready for the output file."""
         return ["".join(f"{cell:X}" for cell in row) for row in self.grid]
 
-    def solution_cells(self) -> List[Point]:
+    def solution_cells(self) -> list[Point]:
         """Cells (x, y) of the solution, from the entry to the exit."""
         return path_to_cells(self.entry, self.solution)
 
@@ -178,7 +175,7 @@ class MazeGenerator:
         """True if *point* is within the bounds of the maze."""
         return 0 <= point[0] < self.width and 0 <= point[1] < self.height
 
-    def _cells(self) -> List[Point]:
+    def _cells(self) -> list[Point]:
         """All cells (x, y), row by row."""
         return [(x, y) for y in range(self.height) for x in range(self.width)]
 
@@ -203,7 +200,7 @@ class MazeGenerator:
         self.grid[point[1]][point[0]] |= int(side)
         self.grid[ny][nx] |= int(side.opposite)
 
-    def _openable_sides(self, point: Point) -> List[Direction]:
+    def _openable_sides(self, point: Point) -> list[Direction]:
         """Closed walls of *point* that face a normal cell.
 
         The outer border and the cells of the 42 are excluded.
@@ -236,9 +233,9 @@ class MazeGenerator:
         limit on large mazes.
         """
         # The cells of the 42 count as "already visited": never opened.
-        visited: Set[Point] = set(self.pattern)
+        visited: set[Point] = set(self.pattern)
         visited.add(self.entry)
-        stack: List[Point] = [self.entry]
+        stack: list[Point] = [self.entry]
         while stack:
             current = stack[-1]
             options = [

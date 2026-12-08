@@ -5,14 +5,11 @@ hexadecimal digit corresponds to each wall and how to move to the
 neighbouring cell. It does not depend on any other module of the package.
 """
 
-from __future__ import annotations
-
 from enum import IntFlag
-from typing import Dict, Tuple
 
 # A position in the maze: (x, y). x = column, y = row.
 # The origin (0, 0) is the top-left corner and y grows downwards.
-Point = Tuple[int, int]
+Point = tuple[int, int]
 
 
 class Direction(IntFlag):
@@ -39,21 +36,21 @@ class Direction(IntFlag):
         return _LETTER[self]
 
 
-_OPPOSITE: Dict[Direction, Direction] = {
+_OPPOSITE: dict[Direction, Direction] = {
     Direction.NORTH: Direction.SOUTH,
     Direction.SOUTH: Direction.NORTH,
     Direction.EAST: Direction.WEST,
     Direction.WEST: Direction.EAST,
 }
 
-_STEP: Dict[Direction, Point] = {
+_STEP: dict[Direction, Point] = {
     Direction.NORTH: (0, -1),
     Direction.EAST: (1, 0),
     Direction.SOUTH: (0, 1),
     Direction.WEST: (-1, 0),
 }
 
-_LETTER: Dict[Direction, str] = {
+_LETTER: dict[Direction, str] = {
     Direction.NORTH: "N",
     Direction.EAST: "E",
     Direction.SOUTH: "S",
@@ -62,7 +59,7 @@ _LETTER: Dict[Direction, str] = {
 
 # Fixed tuple with the 4 directions: safer than iterating over the IntFlag,
 # whose behaviour changes between Python versions.
-DIRECTIONS: Tuple[Direction, ...] = (
+DIRECTIONS: tuple[Direction, ...] = (
     Direction.NORTH,
     Direction.EAST,
     Direction.SOUTH,

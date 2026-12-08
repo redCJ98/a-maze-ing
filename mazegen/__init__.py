@@ -7,7 +7,7 @@ Minimal usage::
     gen = MazeGenerator(width=20, height=15, entry=(0, 0),
                         exit_cell=(19, 14), perfect=True, seed=42)
     gen.generate()
-    gen.grid            # List[List[int]]: wall bits per cell
+    gen.grid            # list[list[int]]: wall bits per cell
     gen.solution        # "SSEENN...": shortest path
     gen.to_hex_lines()  # rows in hexadecimal (output file format)
 

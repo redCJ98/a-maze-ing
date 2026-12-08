@@ -5,9 +5,6 @@ column between the 4 and the 2, so the whole drawing is 7 x 5 cells.
 It is placed at the centre of the maze.
 """
 
-from __future__ import annotations
-
-from typing import Set
 
 from .directions import Point
 
@@ -46,7 +43,7 @@ def pattern_fits(width: int, height: int) -> bool:
     return width >= MIN_WIDTH and height >= MIN_HEIGHT
 
 
-def pattern_cells(width: int, height: int) -> Set[Point]:
+def pattern_cells(width: int, height: int) -> set[Point]:
     """Cells (x, y) that make up the 42; empty set if it does not fit."""
     if not pattern_fits(width, height):
         return set()
