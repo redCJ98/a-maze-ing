@@ -17,21 +17,21 @@ MIN_WIDTH = PATTERN_WIDTH + 2    # 9
 MIN_HEIGHT = PATTERN_HEIGHT + 2  # 7
 
 # Local coordinates (column, row) of the closed cells.
-#   4:  X.X      2:  XXX
-#       X.X          ..X
+#   4:  X..      2:  XXX
+#       X..          ..X
 #       XXX          XXX
 #       ..X          X..
 #       ..X          XXX
 _FOUR = (
-    (0, 0), (2, 0),
-    (0, 1), (2, 1),
+    (0, 0),
+    (0, 1),
     (0, 2), (1, 2), (2, 2),
-    (2, 3),
-    (2, 4),
+                    (2, 3),
+                    (2, 4),
 )
 _TWO = (
     (4, 0), (5, 0), (6, 0),
-    (6, 1),
+                    (6, 1),
     (4, 2), (5, 2), (6, 2),
     (4, 3),
     (4, 4), (5, 4), (6, 4),
