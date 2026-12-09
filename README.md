@@ -208,4 +208,8 @@ This project is released under the MIT License (see [`LICENSE.md`](LICENSE.md)).
 
 ### Use of AI
 
-AI was used as a socratic tutor to assist in algorithm generation, error handling, README formatting and to develop some unit tests to prove the mazegen module.
+AI was used:
+
+- As a socratic tutor to assist in algorithm generation, error handling and README formatting.
+- To develop some unit tests to prove the mazegen module.
+- To help with the docstrings and module descriptions.
