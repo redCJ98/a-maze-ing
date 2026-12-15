@@ -71,16 +71,9 @@ SEED=42
 One hexadecimal digit per cell, one row per line. Bit 0 = North, 1 = East, 2 = South, 3 = West; a bit set to 1 means the wall is closed (so `F` is a fully closed cell, like the cells of the "42"). After an empty line come three lines: entry coordinates, exit coordinates and the shortest path from entry to exit using `N`, `E`, `S`, `W`. Every line ends with `\n`.
 
 ## Visual representation
-
-> TODO (display part): which renderer is used (terminal ASCII or MiniLibX),
-> and the list of keys / controls:
->
-> | Key | Action |
-> | --- | --- |
-> | ... | Re-generate a new maze |
-> | ... | Show / hide the shortest path |
-> | ... | Change wall colours |
-> | ... | (optional) change the colour of the "42" |
+The terminal renderer shows the entry as `E`, the exit as `X`, the shortest
+path as `.`, and the "42" pattern as `#`. Run the program again to generate
+a new maze; a configured `SEED` keeps the generation reproducible.
 
 ## Algorithm
 
