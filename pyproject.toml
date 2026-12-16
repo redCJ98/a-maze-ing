@@ -15,5 +15,13 @@ authors = [
     {name = "abarba-m"}
 ]
 
+[project.optional-dependencies]
+dev = [
+    "flake8",
+    "mypy",
+    "build",
+    "pytest",
+]
+
 [tool.setuptools]
 packages = ["mazegen"]
