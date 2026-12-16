@@ -19,7 +19,6 @@ def run(config_path: str = "config.txt") -> int:
             exit_cell=config.exit,
             perfect=config.perfect,
             seed=config.seed,
-            algorithm=config.algorithm,
         )
         maze.generate()
 
