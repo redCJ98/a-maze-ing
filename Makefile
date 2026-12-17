@@ -20,7 +20,7 @@ lint: check-uv
 
 lint-strict: check-uv
 	uv run flake8 .
-	uv run mypy mazegen --strict
+	uv run mypy . --strict
 
 build: check-uv
 	rm -rf dist build *.egg-info
@@ -34,6 +34,6 @@ clean:
 	find . -type d -name .pytest_cache -not -path "./.venv/*" -exec rm -rf {} +
 
 fclean: clean
-	rm -rf .venv dist build *.egg-info
+	rm -rf .venv dist build *.egg-info uv.lock
 
 .PHONY: install run debug lint lint-strict build clean fclean check-uv
