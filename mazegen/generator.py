@@ -25,8 +25,8 @@ class MazeGenerator:
       (alternative routes) without producing open areas of 3x3.
 
     The perfect maze is carved by one of several algorithms, chosen with
-    ``algorithm``: ``"dfs"`` (default), ``"prim"``, ``"kruskal"`` or
-    ``"wilson"`` (see ``mazegen.ALGORITHM_NAMES``).
+    ``algorithm``: ``"dfs"`` (default) or ``"prim"``
+    (see ``mazegen.ALGORITHM_NAMES``).
 
     Basic example::
 
@@ -71,8 +71,8 @@ class MazeGenerator:
             perfect: True for a perfect maze.
             seed: seed; the same seed gives the same sequence of mazes.
                 With None a random seed is used.
-            algorithm: algorithm that carves the perfect maze: "dfs",
-                "prim", "kruskal" or "wilson" (case-insensitive).
+            algorithm: algorithm that carves the perfect maze: "dfs" or
+                "prim" (case-insensitive).
 
         Raises:
             MazeGenerationError: if any parameter is not valid.

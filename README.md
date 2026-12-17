@@ -170,7 +170,7 @@ try:
         exit_cell=(19, 14),   # default: bottom-right corner
         perfect=True,         # False -> braided "playable" board
         seed=42,              # same seed -> same sequence of mazes
-        algorithm="dfs",      # "dfs", "prim", "kruskal" or "wilson"
+        algorithm="dfs",      # "dfs" or "prim"
     )
 except MazeGenerationError as err:
     print(f"Error: {err}")

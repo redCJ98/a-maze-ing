@@ -20,8 +20,6 @@ Name       Look of the maze
 =========  ====================================================
 dfs        Long, winding corridors with few branches.
 prim       Many short branches growing from the entry.
-kruskal    Many short branches spread evenly over the grid.
-wilson     Unbiased: every possible perfect maze is equally likely.
 =========  ====================================================
 """
 
@@ -121,98 +119,6 @@ def carve_prim(
         visited.add(target)
         add_walls(target)
         yield cell, side
-
-
-def carve_kruskal(
-    width: int,
-    height: int,
-    start: Point,
-    blocked: set[Point],
-    rng: random.Random,
-) -> Iterator[Step]:
-    """Randomised Kruskal: open walls in random order, never closing a loop.
-
-    Every cell starts in its own group. Walls are visited in random order;
-    a wall is opened only if the cells on both sides belong to different
-    groups, and then the two groups are merged (union-find). The *start*
-    cell is not needed by this algorithm.
-    """
-    cells = [
-        (x, y) for y in range(height) for x in range(width)
-        if (x, y) not in blocked
-    ]
-    walls: list[Step] = []
-    for cell in cells:
-        # Only East and South: every wall between two cells appears once.
-        for side in (Direction.EAST, Direction.SOUTH):
-            other = _neighbour(cell, side)
-            if _inside(other, width, height) and other not in blocked:
-                walls.append((cell, side))
-    rng.shuffle(walls)
-
-    parent: dict[Point, Point] = {cell: cell for cell in cells}
-
-    def find(cell: Point) -> Point:
-        """Representative of the group of *cell* (path halving)."""
-        while parent[cell] != cell:
-            parent[cell] = parent[parent[cell]]
-            cell = parent[cell]
-        return cell
-
-    missing = len(cells) - 1  # unions still needed to link everything
-    for cell, side in walls:
-        if missing == 0:
-            break
-        root_a = find(cell)
-        root_b = find(_neighbour(cell, side))
-        if root_a != root_b:
-            parent[root_a] = root_b
-            missing -= 1
-            yield cell, side
-
-
-def carve_wilson(
-    width: int,
-    height: int,
-    start: Point,
-    blocked: set[Point],
-    rng: random.Random,
-) -> Iterator[Step]:
-    """Wilson's algorithm: loop-erased random walks.
-
-    The maze starts as just the *start* cell. Pick a cell outside it and
-    walk randomly until the walk touches the maze, remembering only the
-    *last* exit taken from each cell (which erases the loops). Then follow
-    those exits from the origin and add that path to the maze. It samples
-    every possible perfect maze with the same probability.
-    """
-    in_maze: set[Point] = {start}
-    origins = [
-        (x, y) for y in range(height) for x in range(width)
-        if (x, y) not in blocked and (x, y) != start
-    ]
-    rng.shuffle(origins)
-    for origin in origins:
-        if origin in in_maze:
-            continue
-        # 1. Random walk until it reaches the maze.
-        exits: dict[Point, Direction] = {}
-        cell = origin
-        while cell not in in_maze:
-            options = [
-                side for side in DIRECTIONS
-                if _inside(_neighbour(cell, side), width, height)
-                and _neighbour(cell, side) not in blocked
-            ]
-            exits[cell] = rng.choice(options)
-            cell = _neighbour(cell, exits[cell])
-        # 2. Follow the stored exits and add the path to the maze.
-        cell = origin
-        while cell not in in_maze:
-            side = exits[cell]
-            in_maze.add(cell)
-            yield cell, side
-            cell = _neighbour(cell, side)
 
 
 # Name used in the config file and in ``MazeGenerator(algorithm=...)``.
