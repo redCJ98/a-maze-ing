@@ -1,37 +1,39 @@
-VENV   := .venv
-PYTHON  = $(if $(wildcard $(VENV)/bin/python),$(VENV)/bin/python,python3)
+check-uv:
+	@command -v uv >/dev/null 2>&1 || { \
+		echo "uv is not installed. Install it with:"; \
+		echo "  curl -LsSf https://astral.sh/uv/install.sh | sh"; \
+		echo "or: python3 -m pip install --user uv"; \
+		exit 1; }
 
-.PHONY: install run debug lint lint-strict build clean fclean
+install: check-uv
+	uv sync
 
-install:
-	python3 -m venv $(VENV)
-	$(VENV)/bin/python -m pip install --upgrade pip
-	$(VENV)/bin/python -m pip install -e ".[dev]"
+run: check-uv
+	uv run python a_maze_ing.py config.txt
 
-run:
-	$(PYTHON) a_maze_ing.py config.txt
+debug: check-uv
+	uv run python -m pdb a_maze_ing.py config.txt
 
-debug:
-	$(PYTHON) -m pdb a_maze_ing.py config.txt
+lint: check-uv
+	uv run flake8 .
+	uv run mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 
-lint:
-	$(PYTHON) -m flake8 .
-	$(PYTHON) -m mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+lint-strict: check-uv
+	uv run flake8 .
+	uv run mypy mazegen --strict
 
-lint-strict:
-	$(PYTHON) -m flake8 .
-	$(PYTHON) -m mypy mazegen --strict
-
-build:
+build: check-uv
 	rm -rf dist build *.egg-info
-	$(PYTHON) -m build
+	uv build
 	rm -f mazegen-*.whl mazegen-*.tar.gz
 	cp dist/mazegen-* .
 
 clean:
-	find . -type d -name __pycache__ -not -path "./$(VENV)/*" -exec rm -rf {} +
-	find . -type d -name .mypy_cache -not -path "./$(VENV)/*" -exec rm -rf {} +
-	find . -type d -name .pytest_cache -not -path "./$(VENV)/*" -exec rm -rf {} +
+	find . -type d -name __pycache__ -not -path "./.venv/*" -exec rm -rf {} +
+	find . -type d -name .mypy_cache -not -path "./.venv/*" -exec rm -rf {} +
+	find . -type d -name .pytest_cache -not -path "./.venv/*" -exec rm -rf {} +
 
 fclean: clean
-	rm -rf $(VENV) dist build *.egg-info
+	rm -rf .venv dist build *.egg-info
+
+.PHONY: install run debug lint lint-strict build clean fclean check-uv

@@ -9,3 +9,5 @@ dist/
 *.egg-info/
 maze.txt
 tests
+uv.lock
+Makefile_old

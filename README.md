@@ -15,18 +15,22 @@ In both modes the maze has closed outer borders, coherent walls between neighbou
 
 ## Instructions
 
-Requirements: Python 3.10 or later.
+Requirements: Python 3.10 or later and [uv](https://docs.astral.sh/uv/) (install it with `curl -LsSf https://astral.sh/uv/install.sh | sh`).
 
 ```bash
-make install     # install dependencies (flake8, mypy)
-make run         # python3 a_maze_ing.py config.txt
+make install     # uv sync: create .venv, install the project + dev tools
+make run         # uv run python a_maze_ing.py config.txt
 make debug       # run with pdb
 make lint        # flake8 + mypy
 make lint-strict # flake8 + mypy --strict
+make build       # build the mazegen package and copy it to the root
 make clean       # remove __pycache__, .mypy_cache...
+make fclean      # clean + remove .venv, dist, build
 ```
 
-Or directly:
+`make install` runs `uv sync`: it creates the virtual environment (`.venv`) and installs the project in editable mode from `pyproject.toml`, together with the development tools of its `dev` group (flake8, mypy, pytest, pexpect). The exact versions are pinned in `uv.lock`, which is committed. The other rules use `uv run`, so they always work inside that environment.
+
+The application itself only needs the standard library, so it can also be run directly:
 
 ```bash
 python3 a_maze_ing.py config.txt
@@ -52,18 +56,20 @@ Optional key:
 | Key | Description | Example |
 | --- | --- | --- |
 | SEED | Integer seed for reproducible mazes. If absent, a random seed is used. | `SEED=42` |
+| ALGORITHM | Algorithm that carves the maze: `dfs` (default), `prim`, `kruskal` or `wilson`. | `ALGORITHM=prim` |
 
 Coordinates are `x,y`: `x` is the column and `y` the row, with `0,0` at the top-left corner. A default `config.txt` is provided in the repository:
 
-``` sh
-# Default configuration
+```
 WIDTH=20
 HEIGHT=15
-ENTRY=0,0
-EXIT=19,14
+ENTRY=4,2
+EXIT=16,13
 OUTPUT_FILE=maze.txt
-PERFECT=True
-SEED=42
+PERFECT=False
+# Optional keys:
+# SEED=42
+# ALGORITHM=dfs
 ```
 
 ## Output file format
@@ -71,21 +77,46 @@ SEED=42
 One hexadecimal digit per cell, one row per line. Bit 0 = North, 1 = East, 2 = South, 3 = West; a bit set to 1 means the wall is closed (so `F` is a fully closed cell, like the cells of the "42"). After an empty line come three lines: entry coordinates, exit coordinates and the shortest path from entry to exit using `N`, `E`, `S`, `W`. Every line ends with `\n`.
 
 ## Visual representation
-The terminal renderer shows the entry as `E`, the exit as `X`, the shortest
-path as `.`, and the "42" pattern as `#`. Run the program again to generate
-a new maze; a configured `SEED` keeps the generation reproducible.
+
+On a terminal the program opens an interactive interface (`ui.py`) drawn with ANSI colours. The screen is cleared when it starts and every change is redrawn in place, which also makes the animations possible. The maze is drawn in colour: walls, entry (green), exit (red), shortest path (gold) and the "42" as a solid block. Two rows of the maze share one line of text (half-block characters), so the default 20x15 maze fits in a standard 80x24 terminal. A bigger maze needs a bigger window: if it does not fit, the interface says so and skips the animations.
+
+Type the number of an option (or `q`) and press Enter:
+
+| Option | Action |
+| --- | --- |
+| `1` | New maze: a new random seed with the same settings. The output file is rewritten |
+| `2` | Show / hide the shortest path |
+| `3` | Change the wall colour |
+| `4` | Change the colour of the "42" |
+| `5` | Watch the generation: replays how the current maze is carved (`Ctrl+C` skips it) |
+| `6` | Watch the solution drawn step by step |
+| `7` | Show / hide the statistics |
+| `8` | Set the seed: builds the maze that seed gives |
+| `9` | Next algorithm: the same seed with the next algorithm, to compare |
+| `q` | Quit |
+
+The seed shown in the title always reproduces the maze on screen: put it in `SEED=` (and the algorithm in `ALGORITHM=`) to get the same maze again.
+
+When the output is not a terminal (pipes, files), or `TERM=dumb` or `NO_COLOR` is set, the maze is printed once as plain ASCII instead: `E` entry, `X` exit, `.` path and `#` for the "42".
 
 ## Algorithm
 
-**Generation**: recursive backtracker (randomised depth-first search), implemented iteratively with a stack so large mazes do not hit Python's recursion limit. It carves a spanning tree over every cell except those of the "42", which are treated as already visited and stay closed.
+**Generation**: the perfect maze is a spanning tree carved over every cell except those of the "42", which are never opened. Four algorithms are available (key `ALGORITHM`, default `dfs`):
+
+| Algorithm | How it works | Look of the maze |
+| --- | --- | --- |
+| `dfs` | Recursive backtracker (randomised depth-first search), iterative with a stack so large mazes do not hit Python's recursion limit | Long, winding corridors, few branches |
+| `prim` | Randomised Prim: grows from the entry picking random walls of the frontier | Many short branches |
+
+Every algorithm only decides *which wall to open next*; the braiding, the "42" and the solver are shared, so they all work in both modes.
 
 **Non-perfect mode**: the spanning tree is then *braided*. Every dead-end gets one of its walls removed (preferring a neighbour that is also a dead-end, which fixes two at once). Any removal that would create a 3x3 open area is undone and another wall is tried. Every removal creates a loop, so the result has many independent routes. Dead-ends that cannot be fixed because every closed wall faces the border or the "42" are tolerated by the subject. On very small grids there may not be room for two independent loops; `count_loops()` lets you check.
 
 **Solution**: breadth-first search, which always returns a shortest path.
 
-### Why this algorithm
+### Why these algorithms
 
-The recursive backtracker produces long, winding corridors with few short dead-ends, which makes visually interesting mazes, and it is simple to reason about. Starting from a spanning tree makes the perfect mode correct by construction (no loops), and braiding is a controlled way to build the playable mode from it while keeping every cell connected.
+The default, the recursive backtracker, produces long, winding corridors with few short dead-ends, which makes visually interesting mazes, and it is simple to reason about. Starting from a spanning tree makes the perfect mode correct by construction (no loops), and braiding is a controlled way to build the playable mode from it while keeping every cell connected. The other three give very different textures on top of the same machinery, which also shows that the generator is easy to extend: a new algorithm is one function that yields walls to open.
 
 ## Reusable module: `mazegen`
 
@@ -96,6 +127,7 @@ Everything reusable is in the `mazegen` package, with no dependency besides the 
 | `directions.py` | `Direction` (wall bits, opposite, step, letter) and the `Point` type |
 | `pattern.py` | Cells of the "42" and the minimum size to draw it |
 | `solver.py` | Breadth-first shortest path and path-to-cells conversion |
+| `algorithms.py` | The carving algorithms (`dfs`, `prim`, `kruskal`, `wilson`) |
 | `generator.py` | `MazeGenerator` and `MazeGenerationError` |
 
 ### Build and install
@@ -103,11 +135,25 @@ Everything reusable is in the `mazegen` package, with no dependency besides the 
 The built package (`.whl` and `.tar.gz`) must be at the root of the repository:
 
 ```bash
+uv build                         # creates dist/mazegen-1.1.0-* (wheel and sdist)
+cp dist/mazegen-1.1.0* .         # copy both files to the repository root
+```
+
+`make build` does the build and the copy to the root in one step. To try the built package in a clean environment:
+
+```bash
+uv venv /tmp/try
+uv pip install --python /tmp/try/bin/python mazegen-1.1.0-py3-none-any.whl
+/tmp/try/bin/python -c "import mazegen; print(mazegen.__version__)"
+```
+
+Without uv, the standard tools work too:
+
+```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install build
-python -m build                  # creates dist/mazegen-1.0.0-*
-cp dist/mazegen-1.0.0* .         # copy both files to the repository root
-pip install mazegen-1.0.0-py3-none-any.whl
+python -m build                  # creates dist/mazegen-1.1.0-*
+pip install dist/mazegen-1.1.0-py3-none-any.whl
 ```
 
 ### Basic usage
@@ -123,6 +169,7 @@ try:
         exit_cell=(19, 14),   # default: bottom-right corner
         perfect=True,         # False -> braided "playable" board
         seed=42,              # same seed -> same sequence of mazes
+        algorithm="dfs",      # "dfs", "prim", "kruskal" or "wilson"
     )
 except MazeGenerationError as err:
     print(f"Error: {err}")
@@ -138,9 +185,13 @@ else:
     maze.to_hex_lines()       # one hex string per row (output file body)
     maze.count_loops()        # independent loops (0 = perfect)
     maze.count_dead_ends()    # real dead-ends
+
+    # To animate the generation, iterate over the steps instead:
+    for point, side in maze.generate_steps():
+        ...                   # a wall was just opened; maze.grid is updated
 ```
 
-Custom parameters are passed to the constructor: size (`width`, `height`), `entry`, `exit_cell`, `perfect` and `seed`. With a fixed `seed`, the first `generate()` always gives the same maze, and later calls give new mazes that are also reproducible from the same starting seed. Invalid parameters raise `MazeGenerationError` (a subclass of `ValueError`).
+Custom parameters are passed to the constructor: size (`width`, `height`), `entry`, `exit_cell`, `perfect`, `seed` and `algorithm` (the available names are in `mazegen.ALGORITHM_NAMES`). With a fixed `seed`, the first `generate()` always gives the same maze, and later calls give new mazes that are also reproducible from the same starting seed. Invalid parameters raise `MazeGenerationError` (a subclass of `ValueError`).
 
 The maze structure (`grid`) uses the same bit encoding as the output file, but the file format (rows, entry, exit, path) is built by the application, not by the module.
 
@@ -152,8 +203,13 @@ This project is released under the MIT License (see [`LICENSE.md`](LICENSE.md)).
 
 - **Braided board without dead-ends** (`PERFECT=False`): every dead-end that can be opened is opened, so a chased player is never trapped. It can be checked with `python3 maze_analyzer.py maze.txt --max-dead-ends 0`.
 
-> TODO: describe here every other bonus you implement (multiple algorithms,
-> generation animation, extra display options...).
+- **Multiple generation algorithms**: `dfs`, `prim`, `kruskal` and `wilson`, selected with the `ALGORITHM` key of the config file (or `algorithm=` in `MazeGenerator`). See the table in the Algorithm section.
+
+- **Generation animation** (option 5): the maze is drawn while it is carved, wall by wall, including the walls that the braiding opens afterwards. It uses `MazeGenerator.generate_steps()`, which yields every wall as it is opened.
+- **Solution animation** (option 6): the shortest path is drawn cell by cell.
+- **Statistics and colours** (options 3, 4, 7): seed, size, algorithm, mode, entry and exit, path length, independent loops and dead-ends; separate colours for the walls and for the "42".
+
+> TODO: describe here the remaining bonuses you implement (playable mode...).
 
 ## Project management
 
@@ -185,11 +241,11 @@ This project is released under the MIT License (see [`LICENSE.md`](LICENSE.md)).
 
 ### Tools used
 
-- **Python 3.10+**, with `venv` for isolation and `make` to automate tasks.
+- **Python 3.10+**, **uv** (virtual environment, dependencies, lock file and package build) and `make` to automate tasks.
 - **flake8** and **mypy** for code style and static typing.
 - **pytest** for the generator's unit tests (not part of the submission).
 - **`maze_analyzer.py`** (provided with the subject) to validate the output files.
-- **`build` / setuptools** to create the `mazegen` package.
+- **setuptools** (through `uv build`) to create the `mazegen` package.
 - **git** for version control and collaboration.
 - **Claude (Anthropic)** as an AI assistant; see [Use of AI](#use-of-ai).
 
