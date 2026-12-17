@@ -17,6 +17,7 @@ class Config:
     output_file: str
     perfect: bool
     seed: int | None = None
+    algorithm: str = "dfs"
 
 
 def _integer(name: str, value: str) -> int:
@@ -50,7 +51,7 @@ def parse_config(path: str | Path) -> Config:
     config_path = Path(path)
     try:
         text = config_path.read_text(encoding="utf-8")
-    except OSError as err:
+    except (OSError, UnicodeDecodeError) as err:
         raise ConfigError(f"Cannot read config file '{config_path}': {err}")
 
     values: dict[str, str] = {}
@@ -90,4 +91,5 @@ def parse_config(path: str | Path) -> Config:
         output_file=values["OUTPUT_FILE"],
         perfect=_boolean("PERFECT", values["PERFECT"]),
         seed=_integer("SEED", values["SEED"]) if "SEED" in values else None,
+        algorithm=values.get("ALGORITHM", "dfs").lower(),
     )

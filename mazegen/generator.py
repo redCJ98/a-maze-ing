@@ -1,7 +1,9 @@
 """The MazeGenerator class: builds the maze and exposes its structure."""
 
 import random
+from collections.abc import Iterator
 
+from .algorithms import ALGORITHMS, Step
 from .directions import ALL_WALLS, DIRECTIONS, Direction, Point
 from .pattern import MIN_HEIGHT, MIN_WIDTH, pattern_cells, pattern_fits
 from .solver import path_to_cells, shortest_path
@@ -22,6 +24,10 @@ class MazeGenerator:
       and removes dead-ends by opening walls, which creates loops
       (alternative routes) without producing open areas of 3x3.
 
+    The perfect maze is carved by one of several algorithms, chosen with
+    ``algorithm``: ``"dfs"`` (default), ``"prim"``, ``"kruskal"`` or
+    ``"wilson"`` (see ``mazegen.ALGORITHM_NAMES``).
+
     Basic example::
 
         gen = MazeGenerator(20, 15, entry=(0, 0), exit_cell=(19, 14),
@@ -37,6 +43,9 @@ class MazeGenerator:
     * ``solution``: shortest path entry -> exit ("NESW").
     * ``pattern``: set of (x, y) cells of the "42" drawing.
     * ``warnings``: warnings (e.g. the 42 was omitted because of size).
+
+    To watch the maze being built (animation), iterate over
+    ``generate_steps()`` instead of calling ``generate()``.
     """
 
     def __init__(
@@ -47,6 +56,7 @@ class MazeGenerator:
         exit_cell: Point | None = None,
         perfect: bool = True,
         seed: int | None = None,
+        algorithm: str = "dfs",
     ) -> None:
         """Validate the parameters and prepare the generator.
 
@@ -61,6 +71,8 @@ class MazeGenerator:
             perfect: True for a perfect maze.
             seed: seed; the same seed gives the same sequence of mazes.
                 With None a random seed is used.
+            algorithm: algorithm that carves the perfect maze: "dfs",
+                "prim", "kruskal" or "wilson" (case-insensitive).
 
         Raises:
             MazeGenerationError: if any parameter is not valid.
@@ -74,6 +86,7 @@ class MazeGenerator:
         )
         self.perfect = perfect
         self.seed = seed
+        self.algorithm: str = self._check_algorithm(algorithm)
         # A single random generator per object: calling generate() several
         # times gives different mazes that are still reproducible.
         self._rng = random.Random(seed)
@@ -100,6 +113,16 @@ class MazeGenerator:
             if value < 2:
                 raise MazeGenerationError(f"{name} must be at least 2.")
 
+    @staticmethod
+    def _check_algorithm(algorithm: object) -> str:
+        """Return the normalised algorithm name, or raise if unknown."""
+        if isinstance(algorithm, str) and algorithm.lower() in ALGORITHMS:
+            return algorithm.lower()
+        names = ", ".join(ALGORITHMS)
+        raise MazeGenerationError(
+            f"unknown algorithm {algorithm!r}; choose one of: {names}."
+        )
+
     def _check_endpoints(self) -> None:
         """Entry and exit: inside the maze, different, not on the 42."""
         for name, point in (("entry", self.entry), ("exit", self.exit)):
@@ -120,15 +143,38 @@ class MazeGenerator:
     # ------------------------------------------------------------------ #
     def generate(self) -> None:
         """Generate a new maze and compute its solution."""
+        for _ in self.generate_steps():
+            pass
+
+    def generate_steps(self) -> Iterator[Step]:
+        """Generate a new maze, yielding every wall as it is opened.
+
+        Each step is ``(point, side)``: the wall on side ``side`` of cell
+        ``point`` has just been opened (and so has the opposite wall of
+        its neighbour). ``grid`` is updated in place, so after each step
+        it shows the maze built so far: a display can redraw it to
+        animate the generation. The solution is computed once the
+        iterator is exhausted; ``generate()`` simply consumes it.
+
+        Nothing happens until the iterator is advanced, and the maze is
+        only complete (and ``solution`` set) after the last step.
+        """
         # 1. Everything closed: every cell with its 4 walls (0xF).
         self.grid = [
             [ALL_WALLS] * self.width for _ in range(self.height)
         ]
-        # 2. Carve corridors forming a perfect maze.
-        self._carve_perfect()
+        self.solution = ""
+        # 2. Carve corridors forming a perfect maze, with the chosen
+        #    algorithm. The algorithm only says which wall to open next.
+        carve = ALGORITHMS[self.algorithm]
+        for point, side in carve(
+            self.width, self.height, self.entry, self.pattern, self._rng
+        ):
+            self._open_wall(point, side)
+            yield point, side
         # 3. If it must not be perfect, turn it into a board with loops.
         if not self.perfect:
-            self._braid()
+            yield from self._braid_steps()
         # 4. Shortest path from the entry to the exit.
         self.solution = shortest_path(self.grid, self.entry, self.exit)
 
@@ -220,42 +266,9 @@ class MazeGenerator:
         return closed == 3
 
     # ------------------------------------------------------------------ #
-    # Step 2: perfect maze (recursive backtracker, iterative version)
+    # Board with loops (non-perfect mode)
     # ------------------------------------------------------------------ #
-    def _carve_perfect(self) -> None:
-        """Carve corridors with a randomised depth-first search.
-
-        Starting from the entry, it moves to a not-yet-visited neighbour,
-        opening the wall between them; if there are no such neighbours it
-        backtracks. Every cell is visited exactly once, so the result is
-        a spanning tree: no loops and long, winding corridors. A stack is
-        used instead of recursion to avoid hitting Python's recursion
-        limit on large mazes.
-        """
-        # The cells of the 42 count as "already visited": never opened.
-        visited: set[Point] = set(self.pattern)
-        visited.add(self.entry)
-        stack: list[Point] = [self.entry]
-        while stack:
-            current = stack[-1]
-            options = [
-                side for side in DIRECTIONS
-                if self._inside(self._neighbour(current, side))
-                and self._neighbour(current, side) not in visited
-            ]
-            if not options:
-                stack.pop()  # dead-end: backtrack
-                continue
-            side = self._rng.choice(options)
-            nxt = self._neighbour(current, side)
-            self._open_wall(current, side)
-            visited.add(nxt)
-            stack.append(nxt)
-
-    # ------------------------------------------------------------------ #
-    # Step 3: board with loops (non-perfect mode)
-    # ------------------------------------------------------------------ #
-    def _braid(self) -> None:
+    def _braid_steps(self) -> Iterator[Step]:
         """Remove dead-ends by opening one wall in each of them.
 
         Opening a wall in a dead-end connects it with another area, which
@@ -267,10 +280,16 @@ class MazeGenerator:
         for point in dead_ends:
             # A neighbour may already have fixed it earlier.
             if self._is_dead_end(point):
-                self._remove_dead_end(point)
+                side = self._remove_dead_end(point)
+                if side is not None:
+                    yield point, side
 
-    def _remove_dead_end(self, point: Point) -> None:
-        """Open a wall of *point* without creating a 3x3 open area."""
+    def _remove_dead_end(self, point: Point) -> Direction | None:
+        """Open a wall of *point* without creating a 3x3 open area.
+
+        Returns the side that was opened, or None if no wall could be
+        opened (the dead-end stays).
+        """
         candidates = self._openable_sides(point)
         self._rng.shuffle(candidates)
         # Prefer connecting with another dead-end: fixes two at once.
@@ -282,7 +301,8 @@ class MazeGenerator:
             if self._makes_open_block(point, side):
                 self._close_wall(point, side)  # undo: it would be a 3x3
                 continue
-            return
+            return side
+        return None
 
     def _makes_open_block(self, point: Point, side: Direction) -> bool:
         """True if the wall just opened leaves a 3x3 block fully open.

@@ -12,11 +12,21 @@ Minimal usage::
     gen.to_hex_lines()  # rows in hexadecimal (output file format)
 
 Custom parameters: size (``width``/``height``), ``seed`` to reproduce a
-maze, ``perfect`` to choose the mode.
+maze, ``perfect`` to choose the mode and ``algorithm`` to choose how the
+maze is carved (see ``ALGORITHM_NAMES``). To animate the generation,
+iterate over ``gen.generate_steps()``.
 """
 
+from .algorithms import ALGORITHM_NAMES, Step
 from .directions import Direction, Point
 from .generator import MazeGenerationError, MazeGenerator
 
-__all__ = ["MazeGenerator", "MazeGenerationError", "Direction", "Point"]
+__all__ = [
+    "MazeGenerator",
+    "MazeGenerationError",
+    "Direction",
+    "Point",
+    "Step",
+    "ALGORITHM_NAMES",
+]
 __version__ = "1.0.0"
