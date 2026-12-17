@@ -104,11 +104,10 @@ def build_canvas(
     rows, cols = 2 * maze.height + 1, 2 * maze.width + 1
     canvas = [[WALL] * cols for _ in range(rows)]
     if not maze.grid:
-        return canvas  # generation has not started yet: all walls
+        return canvas
     for y in range(maze.height):
         for x in range(maze.width):
             row, col = 2 * y + 1, 2 * x + 1
-            # The 42 is painted below as a solid block.
             canvas[row][col] = FLOOR
             if x + 1 < maze.width and not maze.has_wall(
                 (x, y), Direction.EAST
@@ -119,12 +118,13 @@ def build_canvas(
             ):
                 canvas[row + 1][col] = FLOOR
     for x, y in maze.pattern:
-        # The whole 3x3 block, so the 42 is a solid shape and not dots.
-        for row in range(2 * y, 2 * y + 3):
-            for col in range(2 * x, 2 * x + 3):
-                canvas[row][col] = PATTERN
+        canvas[2 * y + 1][2 * x + 1] = PATTERN
+        if (x + 1, y) in maze.pattern:
+            canvas[2 * y + 1][2 * x + 2] = PATTERN
+        if (x, y + 1) in maze.pattern:
+            canvas[2 * y + 2][2 * x + 1] = PATTERN
     for (xa, ya), (xb, yb) in zip(path, path[1:]):
-        canvas[ya + yb + 1][xa + xb + 1] = PATH  # the passage between them
+        canvas[ya + yb + 1][xa + xb + 1] = PATH
     for x, y in path:
         canvas[2 * y + 1][2 * x + 1] = PATH
     canvas[2 * maze.entry[1] + 1][2 * maze.entry[0] + 1] = ENTRY
@@ -145,7 +145,7 @@ def canvas_to_lines(
         for col, code in enumerate(top):
             fg = palette[code]
             bg = palette[bottom[col]] if bottom is not None else None
-            if (fg, bg) != last:  # only emit a colour when it changes
+            if (fg, bg) != last:
                 background = "\x1b[49m" if bg is None else f"\x1b[48;5;{bg}m"
                 parts.append(f"\x1b[38;5;{fg}m{background}")
                 last = (fg, bg)
@@ -227,6 +227,7 @@ class MazeUI:
             MenuItem("Show/hide stats", self.toggle_stats),
             MenuItem("Set seed", self.set_seed),
             MenuItem("Next algorithm", self.next_algorithm),
+            MenuItem("Perfect/braided", self.toggle_perfect),
         ]
 
     # -- main loop ------------------------------------------------------ #
@@ -239,7 +240,7 @@ class MazeUI:
                 if not self._handle(self.ask("> ")):
                     break
         except (EOFError, KeyboardInterrupt):
-            self._write("\n")  # Ctrl+D / Ctrl+C at the prompt: leave quietly
+            self._write("\n")
         finally:
             self._write(SHOW_CURSOR + RESET)
 
@@ -297,7 +298,7 @@ class MazeUI:
                 self._paint(self._lines(cells[:end], "Solving...", False))
                 self.sleep(FRAME_DELAY)
         except KeyboardInterrupt:
-            pass  # Ctrl+C skips the animation
+            pass
         finally:
             self._write(SHOW_CURSOR)
         self.show_path = True
@@ -326,6 +327,17 @@ class MazeUI:
         chosen = names[(current + 1) % len(names)]
         self._create(replace(self.config, algorithm=chosen), False)
 
+    def toggle_perfect(self) -> None:
+        """Switch between the perfect maze and the braided board.
+
+        The same seed and algorithm carve the same perfect maze first, and
+        the braided board is that maze with extra walls opened (loops, no
+        dead-ends), so the two can be compared directly.
+        """
+        self._create(
+            replace(self.config, perfect=not self.config.perfect), False
+        )
+
     # -- creating mazes ------------------------------------------------- #
     def _create(self, config: Config, animate: bool) -> None:
         """Build and generate a maze from *config*, and write the file."""
@@ -346,8 +358,9 @@ class MazeUI:
         except OSError as err:
             self.status += f"Error: {err}"
             return
+        mode = "perfect" if config.perfect else "braided"
         self.status += (
-            f"{config.algorithm} maze, seed {config.seed}, "
+            f"{mode} {config.algorithm} maze, seed {config.seed}, "
             f"written to {config.output_file}."
         )
 
@@ -365,13 +378,11 @@ class MazeUI:
                     self._paint(self._lines([], text, False))
                     self.sleep(FRAME_DELAY)
         except KeyboardInterrupt:
-            for _ in steps:  # Ctrl+C skips the animation: finish silently
+            for _ in steps:
                 pass
         finally:
             self._write(SHOW_CURSOR)
         if not maze.solution:
-            # The interrupt cut the generator itself: build the same
-            # maze again, in one go, so the seed still reproduces it.
             self.maze = self.build(self.config)
             self.maze.generate()
 
@@ -434,6 +445,8 @@ class MazeUI:
             if self.show_stats:
                 lines += self._stats()
             lines += self._menu_lines()
+        columns = self.size()[0]
+        status = status[:max(0, columns - 2)]
         lines.append(f"{CYAN} {status}{RESET}" if status else "")
         return lines
 
