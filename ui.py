@@ -226,7 +226,7 @@ class MazeUI:
             MenuItem("Watch solution", self.watch_solution),
             MenuItem("Show/hide stats", self.toggle_stats),
             MenuItem("Set seed", self.set_seed),
-            MenuItem("Next algorithm", self.next_algorithm),
+            MenuItem("Switch algorithm", self.next_algorithm),
             MenuItem("Perfect/braided", self.toggle_perfect),
         ]
 

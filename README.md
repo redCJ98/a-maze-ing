@@ -56,15 +56,15 @@ Optional key:
 | Key | Description | Example |
 | --- | --- | --- |
 | SEED | Integer seed for reproducible mazes. If absent, a random seed is used. | `SEED=42` |
-| ALGORITHM | Algorithm that carves the maze: `dfs` (default), `prim`, `kruskal` or `wilson`. | `ALGORITHM=prim` |
+| ALGORITHM | Algorithm that carves the maze: `dfs` (default) or `prim`. | `ALGORITHM=prim` |
 
 Coordinates are `x,y`: `x` is the column and `y` the row, with `0,0` at the top-left corner. A default `config.txt` is provided in the repository:
 
 ```
-WIDTH=20
-HEIGHT=15
+WIDTH=50
+HEIGHT=40
 ENTRY=4,2
-EXIT=16,13
+EXIT=43,37
 OUTPUT_FILE=maze.txt
 PERFECT=False
 # Optional keys:
@@ -92,7 +92,8 @@ Type the number of an option (or `q`) and press Enter:
 | `6` | Watch the solution drawn step by step |
 | `7` | Show / hide the statistics |
 | `8` | Set the seed: builds the maze that seed gives |
-| `9` | Next algorithm: the same seed with the next algorithm, to compare |
+| `9` | Switch algorithm: the same seed with the next algorithm, to compare |
+| `10` | Switch between the braided to the perfect mode of the maze |
 | `q` | Quit |
 
 The seed shown in the title always reproduces the maze on screen: put it in `SEED=` (and the algorithm in `ALGORITHM=`) to get the same maze again.
@@ -116,7 +117,7 @@ Every algorithm only decides *which wall to open next*; the braiding, the "42" a
 
 ### Why these algorithms
 
-The default, the recursive backtracker, produces long, winding corridors with few short dead-ends, which makes visually interesting mazes, and it is simple to reason about. Starting from a spanning tree makes the perfect mode correct by construction (no loops), and braiding is a controlled way to build the playable mode from it while keeping every cell connected. The other three give very different textures on top of the same machinery, which also shows that the generator is easy to extend: a new algorithm is one function that yields walls to open.
+The default, the recursive backtracker, produces long, winding corridors with few short dead-ends, which makes visually interesting mazes, and it is simple to reason about. Starting from a spanning tree makes the perfect mode correct by construction (no loops), and braiding is a controlled way to build the playable mode from it while keeping every cell connected. The prim algorithm gives very different textures on top of the same machinery, which also shows that the generator is easy to extend: a new algorithm is one function that yields walls to open.
 
 ## Reusable module: `mazegen`
 
@@ -127,7 +128,7 @@ Everything reusable is in the `mazegen` package, with no dependency besides the 
 | `directions.py` | `Direction` (wall bits, opposite, step, letter) and the `Point` type |
 | `pattern.py` | Cells of the "42" and the minimum size to draw it |
 | `solver.py` | Breadth-first shortest path and path-to-cells conversion |
-| `algorithms.py` | The carving algorithms (`dfs`, `prim`, `kruskal`, `wilson`) |
+| `algorithms.py` | The carving algorithms (`dfs`, `prim`) |
 | `generator.py` | `MazeGenerator` and `MazeGenerationError` |
 
 ### Build and install
@@ -203,13 +204,14 @@ This project is released under the MIT License (see [`LICENSE.md`](LICENSE.md)).
 
 - **Braided board without dead-ends** (`PERFECT=False`): every dead-end that can be opened is opened, so a chased player is never trapped. It can be checked with `python3 maze_analyzer.py maze.txt --max-dead-ends 0`.
 
-- **Multiple generation algorithms**: `dfs`, `prim`, `kruskal` and `wilson`, selected with the `ALGORITHM` key of the config file (or `algorithm=` in `MazeGenerator`). See the table in the Algorithm section.
-
+- **Multiple generation algorithms**: `dfs` and `prim`, selected with the `ALGORITHM` key of the config file (or `algorithm=` in `MazeGenerator`). See the table in the [algorithm section](#algorithm).
+- **Colours** (options 3, 4): separate colours for the walls and for the "42".
 - **Generation animation** (option 5): the maze is drawn while it is carved, wall by wall, including the walls that the braiding opens afterwards. It uses `MazeGenerator.generate_steps()`, which yields every wall as it is opened.
 - **Solution animation** (option 6): the shortest path is drawn cell by cell.
-- **Statistics and colours** (options 3, 4, 7): seed, size, algorithm, mode, entry and exit, path length, independent loops and dead-ends; separate colours for the walls and for the "42".
-
-> TODO: describe here the remaining bonuses you implement (playable mode...).
+- **Statistics** (option 7): seed, size, algorithm, mode, entry and exit, path length, independent loops and dead-ends.
+- **Change current seed** (option 8): allows to change the seed of the maze that is being displayed.
+- **Change algorithm** (option 9): changes to the next carving algorithm (in this case, between `dfs` and `prim`)
+- **Perfect/braided** (option 10): toggles the perfect key of the config to alternate between the braided and single solution mode.
 
 ## Project management
 
@@ -217,27 +219,23 @@ This project is released under the MIT License (see [`LICENSE.md`](LICENSE.md)).
 
 | Member | Role | Responsibilities |
 | --- | --- | --- |
-| `cjuan-bl` | Generator and packaging | `mazegen` package (`MazeGenerator`, "42" pattern, perfect and braided generation, BFS solver, seed), unit tests, pip package, `LICENSE.md` |
+| `cjuan-bl` | Generator and packaging | `mazegen` package (`MazeGenerator`, "42" pattern, perfect and braided generation, BFS solver, seed), unit tests, pip package, `LICENSE.md`, ui with options |
 | `abarba-m` | Application and environment | Config parsing and validation, `a_maze_ing.py`, output file writer, display and user interactions, `Makefile`, `.gitignore`, error handling |
 | Both | Shared | README, reviewing each other's code, checking output files with `maze_analyzer.py`, lint (flake8 / mypy) |
 
 ### Planning
 
-1. **Contract first**: agree on the public API of `MazeGenerator` (inputs, `grid`, `solution`, errors) and write it down in `REPARTO.md`, so both parts can be developed in parallel.
+1. **Contract first**: agree on the public API of `MazeGenerator` (inputs, `grid`, `solution`, errors) and write it down in `REPARTO.md` (not present on the deliverable), so both parts can be developed in parallel.
 2. **Parallel work**: one member builds the generator and the package; the other builds config, output and display against a fixed test grid until the real generator is ready.
 3. **Integration**: connect both parts, run `maze_analyzer.py` on generated files in both modes, test error cases (bad config, missing file, impossible parameters).
 4. **Closing**: lint, README, package build at the repository root, license.
-5. **Bonuses**, once the mandatory part is solid.
-
-> TODO: explain how this plan actually evolved (what changed, what took
-> longer than expected).
+5. **Bonuses**, once the mandatory part is solid and works fine, we gathered some ideas from other peers that already did this project.
 
 ### What worked well and what could be improved
 
-> TODO: fill in at the end of the project with your real experience.
-> Examples of points to consider: did the API contract make parallel work
-> possible? Did the analyzer catch problems early? What would you do
-> differently (earlier integration, more tests, clearer commit history)?
+Since we worked on different sides of the project (even though our distribution is kind of the most common), it worked to have a common data contract to keep the same input-output for our functions (now the hints make sense, finally).
+What also worked fine is to work on different paces: while one was working on the maze generator, the other one was busy and then this last person took it and carried on the visuals. This allowed us to work on the same branch, which takes me to what could have been improved:
+We should have worked on 2 different branches and work on the merges and pull requests onto the main branch, but it wasn't of need because of how we both were busy at some point.
 
 ### Tools used
 
@@ -254,6 +252,10 @@ This project is released under the MIT License (see [`LICENSE.md`](LICENSE.md)).
 - <https://docs.python.org/es/3/library/enum.html#enum.IntFlag>
 - <https://flake8.pycqa.org/en/latest/user/configuration.html>
 - <https://docs.pytest.org/en/stable/>
+- <https://alg0.dev/maze-pathfinding/>
+- <https://www.algosome.com/articles/maze-generation-depth-first.html>
+- <https://medium.com/swlh/solving-mazes-with-depth-first-search-e315771317ae>
+- <https://dev.to/frydayfreebie/dynamic-maze-generation-using-prims-algorithm-1o7g>
 
 ### Use of AI
 

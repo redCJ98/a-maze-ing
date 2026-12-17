@@ -11,3 +11,4 @@ maze.txt
 tests
 uv.lock
 Makefile_old
+maze_analyzer.py
