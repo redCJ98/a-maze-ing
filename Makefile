@@ -5,11 +5,17 @@ check-uv:
 		echo "or: python3 -m pip install --user uv"; \
 		exit 1; }
 
+# --extra dev: also install the tools of the "dev" extra of pyproject.toml
+# (flake8, mypy, pytest...), which `uv sync` alone leaves out.
 install: check-uv
-	uv sync
+	uv sync --extra dev
 
 run: check-uv
 	uv run python a_maze_ing.py config.txt
+
+# Same maze in a graphical window (needs tkinter).
+gui: check-uv
+	uv run python gui.py config.txt
 
 debug: check-uv
 	uv run python -m pdb a_maze_ing.py config.txt
@@ -36,4 +42,4 @@ clean:
 fclean: clean
 	rm -rf .venv dist build *.egg-info uv.lock
 
-.PHONY: install run debug lint lint-strict build clean fclean check-uv
+.PHONY: install run gui debug lint lint-strict build clean fclean check-uv

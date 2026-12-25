@@ -20,6 +20,7 @@ Requirements: Python 3.10 or later and [uv](https://docs.astral.sh/uv/) (install
 ```bash
 make install     # uv sync: create .venv, install the project + dev tools
 make run         # uv run python a_maze_ing.py config.txt
+make gui         # the same maze in a graphical window (tkinter)
 make debug       # run with pdb
 make lint        # flake8 + mypy
 make lint-strict # flake8 + mypy --strict
@@ -28,7 +29,7 @@ make clean       # remove __pycache__, .mypy_cache...
 make fclean      # clean + remove .venv, dist, build
 ```
 
-`make install` runs `uv sync`: it creates the virtual environment (`.venv`) and installs the project in editable mode from `pyproject.toml`, together with the development tools of its `dev` group (flake8, mypy, pytest, pexpect). The exact versions are pinned in `uv.lock`, which is committed. The other rules use `uv run`, so they always work inside that environment.
+`make install` runs `uv sync`: it creates the virtual environment (`.venv`) and installs the project in editable mode from `pyproject.toml`, together with the development tools of its `dev` extra (flake8, mypy, pytest, build). The exact versions are pinned in `uv.lock`, which is committed. The other rules use `uv run`, so they always work inside that environment.
 
 The application itself only needs the standard library, so it can also be run directly:
 
@@ -60,7 +61,7 @@ Optional key:
 
 Coordinates are `x,y`: `x` is the column and `y` the row, with `0,0` at the top-left corner. A default `config.txt` is provided in the repository:
 
-```
+``` sh
 WIDTH=50
 HEIGHT=40
 ENTRY=4,2
@@ -99,6 +100,26 @@ Type the number of an option (or `q`) and press Enter:
 The seed shown in the title always reproduces the maze on screen: put it in `SEED=` (and the algorithm in `ALGORITHM=`) to get the same maze again.
 
 When the output is not a terminal (pipes, files), or `TERM=dumb` or `NO_COLOR` is set, the maze is printed once as plain ASCII instead: `E` entry, `X` exit, `.` path and `#` for the "42".
+
+### Graphical window (tkinter)
+
+`make gui` (or `python3 gui.py [config.txt]`) opens the same maze in a window, with the same settings, generator and output file as the terminal interface. It needs [tkinter](https://docs.python.org/3/library/tkinter.html), which comes with most Python installations (on Debian/Ubuntu: `sudo apt install python3-tk`; if it is missing, the program says so).
+
+The maze is drawn on a canvas and scales with the window. The right panel has the controls:
+
+| Control | Action | Key |
+| --- | --- | --- |
+| New maze | A new random seed with the same settings. The output file is rewritten | `N` |
+| Algorithm | Rebuild the same seed with another algorithm, to compare them | |
+| Perfect maze | Switch between the perfect maze and the braided board | |
+| Seed + Set | Build the maze that a seed gives (`Enter` also works) | |
+| Show path | Show / hide the shortest path | `P` |
+| Wall colour... / "42" colour... | Open a colour picker for the walls and for the "42" | |
+| Watch generation | Replay how the maze is carved: the walls come down one by one and a white square marks the cell being carved | `G` |
+| Watch solution | The shortest path grows from the entry to the exit | `S` |
+| Speed | How fast both animations run | |
+
+The statistics (size, algorithm, mode, seed, entry and exit, path length, loops, dead-ends) are shown under the maze, and the last message below them. Starting any action while an animation is running finishes the animation first, so the maze is never left half built. `Q` or `Esc` closes the window.
 
 ## Algorithm
 
@@ -209,6 +230,7 @@ This project is released under the MIT License (see [`LICENSE.md`](LICENSE.md)).
 - **Generation animation** (option 5): the maze is drawn while it is carved, wall by wall, including the walls that the braiding opens afterwards. It uses `MazeGenerator.generate_steps()`, which yields every wall as it is opened.
 - **Solution animation** (option 6): the shortest path is drawn cell by cell.
 - **Statistics** (option 7): seed, size, algorithm, mode, entry and exit, path length, independent loops and dead-ends.
+- **Graphical window** (`make gui`): the same features in a tkinter window, with colour pickers, a speed slider and keyboard shortcuts. See [Graphical window](#graphical-window-tkinter).
 - **Change current seed** (option 8): allows to change the seed of the maze that is being displayed.
 - **Change algorithm** (option 9): changes to the next carving algorithm (in this case, between `dfs` and `prim`)
 - **Perfect/braided** (option 10): toggles the perfect key of the config to alternate between the braided and single solution mode.

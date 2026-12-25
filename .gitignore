@@ -8,7 +8,9 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+*.zip
 
 maze.txt
 uv.lock
 maze_analyzer.py
+*test*
