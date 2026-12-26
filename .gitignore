@@ -10,7 +10,7 @@ dist/
 *.egg-info/
 *.zip
 
-maze.txt
+*.txt
 uv.lock
 maze_analyzer.py
 *test*
